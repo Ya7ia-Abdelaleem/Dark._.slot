@@ -1,1 +1,41 @@
-1. 
+1. Quik sort with a random pivot with interactive problem.
+
+char ask(int nutId, int boltId) {
+    cout << "? " << nutId << ' ' << boltId << endl;
+    char c; cin >> c;
+    return c;
+}
+ 
+mt19937 rng(chrono::steady_clock::now().time_since_epoch().count());
+ 
+void solve(vector<int> nuts, vector<int> bolts) {
+    if (nuts.empty()) return;
+    // pick random pivot nut
+    int pi = rng() % nuts.size();
+    int pivotNut = nuts[pi];
+    nuts[pi] = nuts.back(); nuts.pop_back();
+ 
+    vector<int> lessBolts, greaterBolts;
+    int pivotBolt = -1;
+    for (int b : bolts) {
+        char c = ask(pivotNut, b);
+        if (c == '<') greaterBolts.push_back(b); // nut < bolt => bolt is bigger
+        else if (c == '>') lessBolts.push_back(b);
+        else pivotBolt = b;
+    }
+ 
+    vector<int> lessNuts, greaterNuts;
+    for (int nt : nuts) {
+        char c = ask(nt, pivotBolt);
+        if (c == '<') lessNuts.push_back(nt);
+        else greaterNuts.push_back(nt); // '>' only, since '=' impossible here
+    }
+ 
+    match_[pivotNut] = pivotBolt;
+ 
+    solve(lessNuts, lessBolts);
+    solve(greaterNuts, greaterBolts);
+}
+
+
+================================================================================

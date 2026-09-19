@@ -39,3 +39,22 @@ void solve(vector<int> nuts, vector<int> bolts) {
 
 
 ================================================================================
+2. check regularity of the a string ((())) of paranethesis
+
+bool isreg(const std::string& s) {
+    int b = 0;
+    for (char c : s) {
+        if (c == '(') {
+            b++;
+        } else if (c == ')') {
+            b--;
+        }
+        
+        if (b < 0) {
+            return false;
+        }
+    }
+    return b == 0;
+}
+
+==============================================================================

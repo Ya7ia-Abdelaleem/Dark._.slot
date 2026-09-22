@@ -58,3 +58,18 @@ bool isreg(const std::string& s) {
 }
 
 ==============================================================================
+3. reset node with it orginal values 
+
+struct Node {
+        int pro = 1; 
+        array<int, 5> frq{}; // Zero-initialized array
+
+        void update(int v = 1) {
+            *this = Node(); 
+            pro = v % MOD_K; 
+            frq[pro] = 1; 
+        }
+
+        Node() = default;
+    }; 
+===============================================================================

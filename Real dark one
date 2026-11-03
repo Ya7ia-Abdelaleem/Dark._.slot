@@ -180,5 +180,74 @@ int main() {
 }
 
 =======================================================================================
+6.how to connect many strong connected component with themselves
 
+#include<bits/stdc++.h>
+#define int long long
+using namespace std; 
+void burn(){
+    int n, m; cin >> n >> m;
+    vector<vector<int>> adj(n + 1);
+    for (int i = 0; i < m; ++i) {
+        int u, v; cin >> u >> v;
+        adj[u].push_back(v);       
+    }
+
+    int timer = 0, comps = 0;
+    vector<int> tin(n + 1, -1), low(n + 1, 0), comp(n + 1, -1), st;
+    vector<bool> onStack(n + 1, false);
+
+    function<void(int)> dfs = [&](int u) {
+        tin[u] = low[u] = timer++;
+        st.push_back(u);
+        onStack[u] = true;
+
+        for (int v : adj[u]) {
+            if (tin[v] == -1) {                 
+                dfs(v);
+                low[u] = min(low[u], low[v]);
+            } else if (onStack[v]) {    
+                low[u] = min(low[u], tin[v]);
+            }
+        }
+
+        if (low[u] == tin[u]) {                 
+            while (true) {
+                int x = st.back(); st.pop_back();
+                onStack[x] = false;
+                comp[x] = comps;            
+                if (x == u) break;
+            }
+            comps++;
+        }
+    };
+    for (int i = 1; i <= n; ++i) if (tin[i] == -1) dfs(i);
+
+    vector<int> forin(comps, 0), forout(comps, 0); 
+    for (int u = 1; u <= n; ++u)
+        for (int v : adj[u])
+            if (comp[u] != comp[v]) {      // only edges between components
+                forout[comp[u]]++;
+                forin[comp[v]]++;
+            }
+
+    if (comps == 1) { cout << 0; return; }
+
+    int sources = 0, sinks = 0;
+    for (int i = 0; i < comps; ++i) {
+        sources += (forin[i] == 0);
+        sinks   += (forout[i] == 0);
+    }
+    cout << max(sources, sinks);
+}
+signed main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int t = 1; //cin >> t; 
+    while(t--){
+        burn(); cout << endl; 
+    }
+}
+
+===============================================================================
 

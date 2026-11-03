@@ -2,3 +2,4 @@
 2. check regularity of the a string ((())) of paranethesis
 3. reset node with it orginal values 
 4.find bridges in a graph
+5. no. of strongly connected components (SCC) 

@@ -73,3 +73,112 @@ struct Node {
         Node() = default;
     }; 
 ===============================================================================
+4.find bridges in a graph
+
+#include <bits/stdc++.h>
+using namespace std;
+
+int n, m, timer_;
+vector<vector<pair<int,int>>> adj; // {neighbor, edge id}
+vector<int> tin, low;
+vector<bool> visited;
+vector<pair<int,int>> bridges;
+
+void dfs(int v, int parentEdge = -1) {
+    visited[v] = true;
+    tin[v] = low[v] = timer_++;
+    for (auto [to, id] : adj[v]) {
+        if (id == parentEdge) continue;
+        if (visited[to]) {
+            // back edge
+            low[v] = min(low[v], tin[to]);
+        } else {
+            dfs(to, id);
+            low[v] = min(low[v], low[to]);
+            if (low[to] > tin[v])
+                bridges.push_back({v, to});
+        }
+    }
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    cin >> n >> m;
+    adj.assign(n, {});
+    for (int i = 0; i < m; i++) {
+        int a, b;
+        cin >> a >> b; // 0-indexed
+        adj[a].push_back({b, i});
+        adj[b].push_back({a, i});
+    }
+
+    timer_ = 0;
+    visited.assign(n, false);
+    tin.assign(n, -1);
+    low.assign(n, -1);
+
+    for (int i = 0; i < n; i++)
+        if (!visited[i]) dfs(i);
+
+    cout << bridges.size() << "\n";
+    for (auto [u, v] : bridges)
+        cout << u << " " << v << "\n";
+}
+
+======================================================================
+5. no. of strongly connected components (SCC) 
+
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n, m; cin >> n >> m;
+    vector<vector<int>> adj(n + 1);
+    for (int i = 0; i < m; ++i) {
+        int u, v; cin >> u >> v;
+        adj[u].push_back(v);          // directed edge u -> v
+    }
+
+    int timer = 0, comps = 0;
+    vector<int> tin(n + 1, -1), low(n + 1, 0), comp(n + 1, -1), st;
+    vector<bool> onStack(n + 1, false);
+
+    function<void(int)> dfs = [&](int u) {
+        tin[u] = low[u] = timer++;
+        st.push_back(u);
+        onStack[u] = true;
+
+        for (int v : adj[u]) {
+            if (tin[v] == -1) {                 // tree edge
+                dfs(v);
+                low[u] = min(low[u], low[v]);
+            } else if (onStack[v]) {            // back/cross edge inside current SCC
+                low[u] = min(low[u], tin[v]);
+            }
+        }
+
+        if (low[u] == tin[u]) {                 // u is the root of an SCC
+            while (true) {
+                int x = st.back(); st.pop_back();
+                onStack[x] = false;
+                comp[x] = comps;                // component id of x
+                if (x == u) break;
+            }
+            comps++;
+        }
+    };
+
+    for (int i = 1; i <= n; ++i)
+        if (tin[i] == -1) dfs(i);
+
+    cout << comps << '\n';
+}
+
+=======================================================================================
+
+

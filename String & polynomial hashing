@@ -1,0 +1,52 @@
+standard code for string hashing
+
+#include <bits/stdc++.h>
+using namespace std;
+const int BASE = 26, mod = 1e9 + 7; 
+
+int add(int a, int b){
+    return ((a + b) % mod + mod) % mod;
+}
+int mul(int a, int b){
+    return a * 1LL * b % mod; 
+}
+int power(int p, int e){
+    int ret = 1; 
+    while(e){
+        if(e & 1)ret = mul(ret, p); 
+        p = mul(p, p); 
+        e >>= 1; 
+    }
+    return ret;
+}
+int inv(int x){
+    return power(x, mod - 2); 
+}
+struct Hash{
+    int h{}; 
+    
+    void push_back(char ch){
+        h = mul(h, BASE); 
+        h = add(h, ch); 
+    }
+
+    void pop_back(char ch){
+        h = add(h, -ch); 
+        h = mul(h, inv(BASE)); 
+    }
+
+
+}; 
+int main() {
+	string s1, s2; cin >> s1 >> s2; 
+    Hash h1, h2;  
+    for(auto &c : s1){
+        h1.push_back(c); 
+    }
+    for(auto &c : s2){
+        h2.push_back(c); 
+    }
+    if(h1.h == h2.h)cout << "YES"; 
+    else cout << "NO";  
+}
+==========================================================================

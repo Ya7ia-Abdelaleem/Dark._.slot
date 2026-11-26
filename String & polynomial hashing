@@ -1,4 +1,4 @@
-standard code for string hashing
+*standard code for string hashing*
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -49,4 +49,61 @@ int main() {
     if(h1.h == h2.h)cout << "YES"; 
     else cout << "NO";  
 }
-==========================================================================
+==================================================================================
+*Double Hashing*
+
+#include <bits/stdc++.h>
+using namespace std;
+#define int long long
+const int BASE = 26; 
+
+int add(int a, int b, int mod){
+    return ((a + b) % mod + mod) % mod;
+}
+int mul(int a, int b, int mod){
+    return a * 1LL * b % mod; 
+}
+int power(int p, int e, int mod){
+    int ret = 1; 
+    while(e){
+        if(e & 1)ret = mul(ret, p, mod); 
+        p = mul(p, p, mod); 
+        e >>= 1; 
+    }
+    return ret;
+}
+int inv(int x, int mod){
+    return power(x, mod - 2, mod); 
+}
+struct Hash{
+    int hf{}, hs{}; 
+    
+    void push_back(char ch){
+        hf = mul(hf, BASE, 1e9 + 7); 
+        hf = add(hf, ch, 1e9 + 7); 
+        hs = mul(hs, BASE, 1e9 + 9); 
+        hs = add(hs, ch, 1e9 + 9); 
+    }
+
+    void pop_back(char ch){
+        hf = add(hf, -ch, 1e9 + 7); 
+        hf = mul(hf, inv(BASE, 1e9 + 7), 1e9 + 7); 
+        hs = add(hs, -ch, 1e9 + 9);
+        hs = mul(hs, inv(BASE, 1e9 + 9), 1e9 + 9); 
+    }
+
+}; 
+signed main() {
+	string s1, s2; cin >> s1 >> s2; 
+    Hash h1, h2;  
+    for(auto &c : s1){
+        h1.push_back(c); 
+    }
+    for(auto &c : s2){
+        h2.push_back(c); 
+    }
+    if(make_pair(h1.hf, h1.hs) == make_pair(h2.hf, h2.hs))cout << "YES"; 
+    else cout << "NO";  
+}
+
+====================================================================================

@@ -107,3 +107,60 @@ signed main() {
 }
 
 ====================================================================================
+
+* Rubin Karb * --> pattern inside the original string 
+
+#include <bits/stdc++.h>
+using namespace std;
+#define int long long
+
+const int BASE = 131, N = 1e5 + 5;
+const int M1 = 1000000007, M2 = 1000000009;
+int pw1[N], pw2[N];
+
+int add(int a, int b, int mod) { return ((a + b) % mod + mod) % mod; }
+int mul(int a, int b, int mod) { return a * b % mod; }
+
+struct Hash {
+    int h1 = 0, h2 = 0, len = 0;
+
+    void push_back(char ch) {
+        ++len;
+        h1 = add(mul(h1, BASE, M1), ch, M1);
+        h2 = add(mul(h2, BASE, M2), ch, M2);
+    }
+
+    void pop_front(char ch) {
+        --len;  // now pw[len] is the weight of the removed front char
+        h1 = add(h1, -mul(ch, pw1[len], M1), M1);
+        h2 = add(h2, -mul(ch, pw2[len], M2), M2);
+    }
+
+    bool operator==(const Hash &o) const {
+        return len == o.len && h1 == o.h1 && h2 == o.h2;
+    }
+};
+
+signed main() {
+    string org, pat;
+    cin >> org >> pat;
+
+    pw1[0] = pw2[0] = 1;
+    for (int i = 1; i < N; ++i) {
+        pw1[i] = mul(pw1[i - 1], BASE, M1);
+        pw2[i] = mul(pw2[i - 1], BASE, M2);
+    }
+
+    int n = org.size(), m = pat.size(), ans = 0;
+    Hash hp, hw;
+    for (char c : pat) hp.push_back(c);
+
+    for (int i = 0; i < n; ++i) {
+        if (i >= m) hw.pop_front(org[i - m]);
+        hw.push_back(org[i]);
+        ans += (hw == hp);
+    }
+    cout << ans << "\n";
+}
+
+=====================================================================================

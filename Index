@@ -4,3 +4,6 @@
 4.find bridges in a graph
 5. no. of strongly connected components (SCC) 
 6.how to connect many strong connected component with themselves
+ TOPOLOGICAL SORT (Kahn's Algorithm)
+  "Order items so every item comes after its prerequisites,
+   and detect when that is impossible (cycle).

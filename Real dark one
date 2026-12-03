@@ -250,4 +250,68 @@ signed main(){
 }
 
 ===============================================================================
+ TOPOLOGICAL SORT (Kahn's Algorithm)
+  "Order items so every item comes after its prerequisites,
+   and detect when that is impossible (cycle).
+// ============================================================
+// WHEN TO USE TOPOLOGICAL SORT (recognize it from the statement)
+// ------------------------------------------------------------
+// Use it when you see:
+//  1. Items with dependencies / prerequisites:
+//     "A must come before B", "task B needs task A first",
+//     "course prerequisites", "build order", "beforeItems"
+//  2. You must output ANY valid order that respects all the rules
+//  3. The statement says "return empty / -1 / impossible"
+//     when no valid order exists  --> that is cycle detection
+//  4. A graph that is directed and should have no cycles (DAG)
+//
+// Typical problems:
+//  - Course Schedule I / II            (LeetCode 207 / 210)
+//  - Alien Dictionary                  (LeetCode 269)
+//  - Parallel Courses                  (LeetCode 1136)
+//  - Sort Items by Groups (this one)   (LeetCode 1203)
+//  - "Minimum time to finish all tasks" (topo + DP on the order)
+//  - "Is there a unique order?"        (queue size must always be 1)
+//
+// How to apply it to ANY problem:
+//  Step A: decide what the NODES are      (items, courses, letters...)
+//  Step B: decide what the EDGES mean     (u -> v : u comes before v)
+//  Step C: build adj, then call topo(n, adj)
+//  Step D: if the result is empty, print "impossible" / return {}
+//
+// Variations you will meet in contests:
+//  - Smallest lexicographic order  --> replace queue with
+//                                      priority_queue<int, vector<int>, greater<int>>
+//  - Longest path / min time       --> compute dp[v] = max(dp[v], dp[u] + cost)
+//                                      while processing u in the queue
+//  - Two levels (like 1203)        --> call topo twice: groups, then items
+//  - Only detect a cycle           --> check if topo(n, adj).empty()
+// ============================================================
 
+// Input:  n   = number of nodes (0-indexed)
+//         adj = adjacency list, edge u -> v means "u must come BEFORE v"
+// Output: a valid ordering of all nodes, or an empty vector if a cycle exists
+vector<int> topo(int n, vector<vector<int>>& adj) {
+    vector<int> indeg(n, 0), order;
+
+    // Count prerequisites of every node
+    for (int u = 0; u < n; ++u)
+        for (int v : adj[u]) indeg[v]++;
+
+    // Start with nodes that have no prerequisites
+    queue<int> q;
+    for (int i = 0; i < n; ++i)
+        if (!indeg[i]) q.push(i);
+
+    // Place a ready node, then free the nodes that were waiting for it
+    while (!q.empty()) {
+        int u = q.front(); q.pop();
+        order.push_back(u);
+        for (int v : adj[u])
+            if (--indeg[v] == 0) q.push(v);
+    }
+
+    // Fewer than n placed --> some nodes are stuck in a cycle
+    if ((int)order.size() < n) return {};
+    return order;
+}

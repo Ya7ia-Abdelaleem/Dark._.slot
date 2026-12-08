@@ -1,0 +1,113 @@
+
+LCA
+
+#include <bits/stdc++.h>
+using namespace std;
+
+// ===== Tree Binary Lifting Blackbox =====
+// Nodes 1-indexed, node 0 = sentinel.
+// build(n, root) : O(n log n)
+// LCA(u,v)       : O(log n)
+// query(u,v)     : merge of edge values on path u..v
+// dist(u,v)      : weighted distance (sum of weights)
+// distEdges(u,v) : number of edges on path
+// عشان تغير نوع الـ query غيّر T و ID و mrg بس.
+
+const int N = 200005, LG = 18;   // LG >= log2(N) + 1
+typedef int T;                   // نوع القيمة
+
+const T ID = 0;                              // max: -INF, sum: 0, min: INF
+T mrg(T a, T b) { return max(a, b); }        // TODO
+
+vector<pair<int, T>> adj[N];     // {v, w}
+int up[LG][N], lvl[N], LOG;
+T dp[LG][N];
+long long d[N];                  // weighted depth from root
+
+void build(int n, int root = 1) {
+  LOG = __lg(n) + 1;
+  for (int i = 0; i < LOG; i++) up[i][0] = 0, dp[i][0] = ID;  // sentinel
+  vector<int> q = {root};
+  up[0][root] = 0; dp[0][root] = ID; lvl[root] = 0; d[root] = 0;
+  for (int h = 0; h < (int)q.size(); h++) {
+    int u = q[h];
+    for (int i = 1; i < LOG; i++) {
+      up[i][u] = up[i - 1][up[i - 1][u]];
+      dp[i][u] = mrg(dp[i - 1][u], dp[i - 1][up[i - 1][u]]);
+    }
+    for (auto [v, w] : adj[u]) {
+      if (v == up[0][u]) continue;
+      up[0][v] = u; dp[0][v] = w;
+      lvl[v] = lvl[u] + 1;
+      d[v] = d[u] + w;
+      q.push_back(v);
+    }
+  }
+}
+
+int LCA(int u, int v) {
+  if (lvl[u] < lvl[v]) swap(u, v);
+  int diff = lvl[u] - lvl[v];
+  for (int i = 0; diff; diff >>= 1, ++i)
+    if (diff & 1) u = up[i][u];
+  if (u == v) return u;
+  for (int i = LOG - 1; i >= 0; i--)
+    if (up[i][u] != up[i][v]) u = up[i][u], v = up[i][v];
+  return up[0][u];
+}
+
+T query(int u, int v) {
+  if (lvl[u] < lvl[v]) swap(u, v);
+  T res = ID;
+  int diff = lvl[u] - lvl[v];
+  for (int i = 0; diff; ++i, diff >>= 1)
+    if (diff & 1) res = mrg(res, dp[i][u]), u = up[i][u];
+  if (u == v) return res;
+  for (int i = LOG - 1; i >= 0; i--)
+    if (up[i][u] != up[i][v]) {
+      res = mrg(res, mrg(dp[i][u], dp[i][v]));
+      u = up[i][u], v = up[i][v];
+    }
+  return mrg(res, mrg(dp[0][u], dp[0][v]));
+}
+
+long long dist(int u, int v) {
+  return d[u] + d[v] - 2 * d[LCA(u, v)];
+}
+
+int distEdges(int u, int v) {
+  return lvl[u] + lvl[v] - 2 * lvl[LCA(u, v)];
+}
+
+// ===== Example =====
+// Input:  n q
+//         n-1 lines: u v w
+//         q lines:   u v
+// Output: for each query: LCA, path-max, weighted dist, edges dist
+int main() {
+  ios::sync_with_stdio(0); cin.tie(0);
+  int n, q;
+  cin >> n >> q;
+  for (int i = 0; i < n - 1; i++) {
+    int u, v; T w;
+    cin >> u >> v >> w;
+    adj[u].push_back({v, w});
+    adj[v].push_back({u, w});
+  }
+  build(n);
+  while (q--) {
+    int u, v;
+    cin >> u >> v;
+    cout << LCA(u, v) << ' ' << query(u, v) << ' '
+         << dist(u, v) << ' ' << distEdges(u, v) << '\n';
+  }
+}
+
+
+==================================================================================
+LCA (Euler tour)
+
+
+
+
+eul

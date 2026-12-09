@@ -79,6 +79,13 @@ int distEdges(int u, int v) {
   return lvl[u] + lvl[v] - 2 * lvl[LCA(u, v)];
 }
 
+int kth(int u, int k) {
+  if (k > lvl[u]) return 0;
+  for (int i = 0; k; ++i, k >>= 1)
+    if (k & 1) u = up[i][u];
+  return u;
+}
+
 // ===== Example =====
 // Input:  n q
 //         n-1 lines: u v w

@@ -150,3 +150,107 @@ void precompute_lca(int root = 0) {
   }
 }
 
+=================================================================================================
+pair queries in LCA
+
+#include <bits/stdc++.h>
+using namespace std;
+#define endl "\n"
+// ===== Tree Binary Lifting Blackbox =====
+// Nodes 1-indexed, node 0 = sentinel.
+// build(n, root) : O(n log n)
+// LCA(u,v)       : O(log n)
+// query(u,v)     : merge of edge values on path u..v
+// dist(u,v)      : weighted distance (sum of weights)
+// distEdges(u,v) : number of edges on path
+// عشان تغير نوع الـ query غيّر T و ID و mrgmx بس.
+
+const int N = 100005, LG = 17;   // LG >= log2(N) + 1
+typedef int T;                   // نوع القيمة
+
+const T ID = 0;                              // max: -INF, sum: 0, min: INF
+T mrgmx(T a, T b) { return max(a, b);}        
+T mrgmn(T a, T b){ return min (a, b);}
+
+vector<pair<int, T>> adj[N];    
+int up[LG][N], lvl[N], LOG;
+T dpmx[LG][N], dpmn[LG][N];
+
+void build(int n, int root = 1) {
+  LOG = __lg(n) + 1;
+  for (int i = 0; i < LOG; i++) up[i][0] = 0, dpmn[i][0] = INT_MAX, dpmx[i][0] = ID; 
+  vector<int> q = {root};
+  up[0][root] = 0; dpmx[0][root] = INT_MIN; lvl[root] = 0;dpmn[0][root] = INT_MAX; 
+  for (int h = 0; h < (int)q.size(); h++) {
+    int u = q[h];
+    for (int i = 1; i < LOG; i++) {
+      up[i][u] = up[i - 1][up[i - 1][u]];
+      dpmx[i][u] = mrgmx(dpmx[i - 1][u], dpmx[i - 1][up[i - 1][u]]);
+      dpmn[i][u] = mrgmn(dpmn[i - 1][u], dpmn[i - 1][up[i - 1][u]]);
+    }
+    for (auto [v, w] : adj[u]) {
+      if (v == up[0][u]) continue;
+      up[0][v] = u; dpmx[0][v] = w; dpmn[0][v] = w; 
+      lvl[v] = lvl[u] + 1;
+      q.push_back(v);
+    }
+  }
+}
+
+int LCA(int u, int v) {
+  if (lvl[u] < lvl[v]) swap(u, v);
+  int diff = lvl[u] - lvl[v];
+  for (int i = 0; diff; diff >>= 1, ++i)
+    if (diff & 1) u = up[i][u];
+  if (u == v) return u;
+  for (int i = LOG - 1; i >= 0; i--)
+    if (up[i][u] != up[i][v]) u = up[i][u], v = up[i][v];
+  return up[0][u];
+}
+
+pair<int, int> query(int u, int v) {
+  if (lvl[u] < lvl[v]) swap(u, v);
+  pair<int, int> res = {INT_MIN, INT_MAX};
+  int diff = lvl[u] - lvl[v];
+  for (int i = 0; diff; ++i, diff >>= 1)
+    if (diff & 1) res.first = mrgmx(res.first, dpmx[i][u]), res.second = mrgmn(res.second, dpmn[i][u]), u = up[i][u];
+  if (u == v) return res;
+  for (int i = LOG - 1; i >= 0; i--)
+    if (up[i][u] != up[i][v]) {
+      res.first = mrgmx(res.first, mrgmx(dpmx[i][u], dpmx[i][v]));
+      res.second = mrgmn(res.second, mrgmn(dpmn[i][u], dpmn[i][v])); 
+      u = up[i][u], v = up[i][v];
+    }
+  return {mrgmx(res.first, mrgmx(dpmx[0][u], dpmx[0][v])), mrgmn(res.second, mrgmn(dpmn[0][u], dpmn[0][v]))};
+}
+
+int kth(int u, int k) {
+  if (k > lvl[u]) return 0;
+  for (int i = 0; k; ++i, k >>= 1)
+    if (k & 1) u = up[i][u];
+  return u;
+}
+
+// ===== Example =====
+// Input:  n q
+//         n-1 lines: u v w
+//         q lines:   u v
+// Output: for each query: LCA, path-max, weighted dist, edges dist
+int main() {
+  ios::sync_with_stdio(0); cin.tie(0);
+    int n; cin >> n;
+    for (int i = 1; i <= n; i++) adj[i].clear();
+    for (int i = 0; i < n - 1; i++) {
+      int u, v; T w; cin >> u >> v >> w;
+      adj[u].push_back({v, w});
+      adj[v].push_back({u, w});
+    }
+    build(n);
+    int q; cin >> q; 
+    while (q--) {
+      int u, v; cin >> u >> v;
+        if (u == v) { cout << 0 << ' ' << 0 << endl; continue; }  // adjust to the statement
+      auto r = query(u, v);
+      cout << r.second << ' ' << r.first << endl;
+    }
+}

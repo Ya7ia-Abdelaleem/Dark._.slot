@@ -254,3 +254,174 @@ int main() {
       cout << r.second << ' ' << r.first << endl;
     }
 }
+
+==================================================================================
+Path Queries (CSES): count paths through each node
+(difference on tree + LCA by binary lifting)
+
+IDEA (like partial sum, but on a tree):
+  1. root = 1 (any node works, the answer does not depend on it)
+  2. for every path (a, b): l = LCA(a, b)
+  3. cnt[a]++, cnt[b]++, cnt[l]--, cnt[parent(l)]--   (skip the last one at the root)
+  4. go from the leaves up: each node adds its value into its parent,
+     only AFTER all its children are done
+  5. cnt[v] = number of paths through v
+Time O((n + m) log n), memory O(n log n).
+Euler tour (tin/tout) is NOT needed here, it is for subtree queries.
+
+---------- Version 1: DFS with recursion ----------
+Short. On a chain of 200000 nodes the recursion is 200000 deep and can
+stack overflow on some judges.
+
+#include <bits/stdc++.h>
+using namespace std;
+
+const int N = 200005, LOG = 18;
+int n, m;
+vector<int> g[N];
+int up[LOG][N];      // up[k][v] = 2^k-th ancestor of v (0 = none)
+int depth_[N];       // depth of each node, root = 0
+int cnt[N];          // the +1 / -1 values, then the answer
+
+// DFS 1: fill the parent (up[0]) and depth of every node
+void dfs1(int u, int p){
+    up[0][u] = p;
+    for(int v : g[u]) if(v != p){
+        depth_[v] = depth_[u] + 1;
+        dfs1(v, u);
+    }
+}
+
+// DFS 2: after a child is completely done, add its value into its parent
+void dfs2(int u, int p){
+    for(int v : g[u]) if(v != p){
+        dfs2(v, u);
+        cnt[u] += cnt[v];
+    }
+}
+
+int lca(int a, int b){
+    if(depth_[a] < depth_[b]) swap(a, b);
+    int diff = depth_[a] - depth_[b];
+    for(int k = 0; k < LOG; ++k)
+        if(diff >> k & 1) a = up[k][a];      // lift a to the depth of b
+    if(a == b) return a;
+    for(int k = LOG - 1; k >= 0; --k)
+        if(up[k][a] != up[k][b]){            // lift both while they differ
+            a = up[k][a];
+            b = up[k][b];
+        }
+    return up[0][a];
+}
+
+int main(){
+    scanf("%d %d", &n, &m);
+    for(int i = 0; i < n - 1; ++i){
+        int a, b; scanf("%d %d", &a, &b);
+        g[a].push_back(b);
+        g[b].push_back(a);
+    }
+    dfs1(1, 0);                              // root = 1
+    for(int k = 1; k < LOG; ++k)
+        for(int v = 1; v <= n; ++v)
+            up[k][v] = up[k-1][ up[k-1][v] ];
+
+    // step 1: put +1 / -1 for every path
+    for(int i = 0; i < m; ++i){
+        int a, b; scanf("%d %d", &a, &b);
+        int l = lca(a, b);
+        cnt[a]++;
+        cnt[b]++;
+        cnt[l]--;
+        if(up[0][l]) cnt[up[0][l]]--;        // parent of l, if it exists
+    }
+    // step 2: one DFS, children add into parents
+    dfs2(1, 0);
+
+    for(int v = 1; v <= n; ++v) printf("%d ", cnt[v]);
+    printf("\n");
+}
+
+==================================================================================
+---------- Version 2: no recursion (safe on any judge) ----------
+Same idea. Walk the tree with a manual stack from the root and write down
+the order in which nodes are entered (a node is always entered after its
+parent). Going over that order from the LAST node to the FIRST means every
+node is processed after all its children, same as dfs2 but without the
+call stack. Rule: parent first going down, child first going up.
+
+#include <bits/stdc++.h>
+using namespace std;
+
+const int N = 200005, LOG = 18;
+int n, m;
+vector<int> g[N];
+int up[LOG][N];      // up[k][v] = 2^k-th ancestor of v (0 = none)
+int depth_[N];       // depth of each node, root = 0
+int cnt[N];          // the +1 / -1 values, then the answer
+int order_[N];       // nodes in the order they were entered (parent before child)
+
+int lca(int a, int b){
+    if(depth_[a] < depth_[b]) swap(a, b);
+    int diff = depth_[a] - depth_[b];
+    for(int k = 0; k < LOG; ++k)
+        if(diff >> k & 1) a = up[k][a];      // lift a to the depth of b
+    if(a == b) return a;
+    for(int k = LOG - 1; k >= 0; --k)
+        if(up[k][a] != up[k][b]){            // lift both while they differ
+            a = up[k][a];
+            b = up[k][b];
+        }
+    return up[0][a];
+}
+
+int main(){
+    scanf("%d %d", &n, &m);
+    for(int i = 0; i < n - 1; ++i){
+        int a, b; scanf("%d %d", &a, &b);
+        g[a].push_back(b);
+        g[b].push_back(a);
+    }
+
+    // walk the tree from root 1 with a manual stack:
+    // fills parent, depth, and the entry order
+    int sz = 0;
+    vector<int> st = {1};
+    up[0][1] = 0;
+    while(!st.empty()){
+        int u = st.back(); st.pop_back();
+        order_[sz++] = u;
+        for(int v : g[u]) if(v != up[0][u]){
+            up[0][v] = u;
+            depth_[v] = depth_[u] + 1;
+            st.push_back(v);
+        }
+    }
+    for(int k = 1; k < LOG; ++k)
+        for(int v = 1; v <= n; ++v)
+            up[k][v] = up[k-1][ up[k-1][v] ];
+
+    // step 1: put +1 / -1 for every path
+    for(int i = 0; i < m; ++i){
+        int a, b; scanf("%d %d", &a, &b);
+        int l = lca(a, b);
+        cnt[a]++;
+        cnt[b]++;
+        cnt[l]--;
+        if(up[0][l]) cnt[up[0][l]]--;        // parent of l, if it exists
+    }
+
+    // step 2: from the last entered node back to the first,
+    // each node adds its value into its parent
+    for(int i = n - 1; i > 0; --i){
+        int v = order_[i];
+        cnt[up[0][v]] += cnt[v];
+    }
+
+    for(int v = 1; v <= n; ++v) printf("%d ", cnt[v]);
+    printf("\n");
+}
+
+Checked: both give 3 1 3 1 1 on the sample. Version 2 matched a brute force on
+random tests and ran ~0.2s on a 200000 chain. Version 1 stack-overflowed on
+that chain in my test environment.

@@ -1,199 +1,108 @@
-1. DSU
-2. MST
-3. idea with something like offline DSU
-
-========================================================================
-1.DSU
-
-struct DSU{
-        vector<int> par, sz, mn; 
-        DSU(int n) : par(n + 1), sz(n + 1), mn(n + 1){
-            iota(par.begin(), par.end(), 0); 
-            fill(sz.begin(), sz.end(), 1); 
-            fill(mn.begin(), mn.end(), INT_MAX); 
-        }
-        int find(int u){
-            return par[u] = (par[u] == u ? u : find(par[u])); 
-        }
-        void merge(int u, int v, int w){
-            u = find(u), v = find(v);
-            if(sz[u] < sz[v])swap(u, v);
-            if(u == v){
-                mn[u] = min({mn[u], mn[v], w}); 
-                return; 
-            } 
-            par[v] = u; 
-            sz[u] += sz[v]; 
-            mn[u] = min({mn[u], mn[v], w}); 
-        }
-    }; 
-
-======================================================================
-2. MST
-
-#include <algorithm>
-#include <iostream>
-#include <vector>
-
-using std::cout;
-using std::endl;
-using std::pair;
-using std::vector;
-
-// BeginCodeSnip{DSU (from the module)}
-class DisjointSets {
-  private:
-	vector<int> parents;
-	vector<int> sizes;
-
-  public:
-	DisjointSets(int size) : parents(size), sizes(size, 1) {
-		for (int i = 0; i < size; i++) { parents[i] = i; }
-	}
-
-	int find(int x) { return parents[x] == x ? x : (parents[x] = find(parents[x])); }
-
-	bool unite(int x, int y) {
-		int x_root = find(x);
-		int y_root = find(y);
-		if (x_root == y_root) { return false; }
-
-		if (sizes[x_root] < sizes[y_root]) { std::swap(x_root, y_root); }
-		sizes[x_root] += sizes[y_root];
-		parents[y_root] = x_root;
-		return true;
-	}
-
-	bool connected(int x, int y) { return find(x) == find(y); }
-};
-// EndCodeSnip
-
-int main() {
-	int city_num;
-	int road_num;
-	std::cin >> city_num >> road_num;
-
-	struct Road {
-		int c1, c2;
-		int cost;
-	};
-	vector<Road> roads(road_num);
-	for (Road &r : roads) {
-		std::cin >> r.c1 >> r.c2 >> r.cost;
-		r.c1--;
-		r.c2--;
-	}
-	std::sort(roads.begin(), roads.end(),
-	          [&](const Road &e1, const Road &e2) { return e1.cost < e2.cost; });
-
-	DisjointSets cities(city_num);
-	long long min_cost = 0;
-	int added = 0;
-	for (Road &r : roads) {
-		bool status = cities.unite(r.c1, r.c2);
-		min_cost += status * r.cost;
-		added += status;
-	}
-
-	if (added != city_num - 1) {
-		cout << "IMPOSSIBLE" << endl;
-	} else {
-		cout << min_cost << endl;
-	}
-}
-
-==================================================================
-3. idea with something like offline DSU
+DSU & MST & Offline DSU
 
 #include <bits/stdc++.h>
 using namespace std;
 
+// ===== 1. DSU Blackbox =====
+// Nodes 0-indexed or 1-indexed.
+// DSU d(n)          : O(n)
+// find(u)           : root of u
+// merge(u, v, w)    : true if two components were joined
+// same(u, v)        : same component?
+// size(u)           : size of u's component
+// getMin(u)         : min w merged into u's component (INT_MAX = none)
+// comps             : number of components
+// each operation ~ O(alpha(n))
 struct DSU {
-    vector<int> parent, sz;
-
-    DSU(int n) {
-        parent.resize(n + 1);
-        sz.resize(n + 1, 1);
-        iota(parent.begin(), parent.end(), 0);
+    vector<int> par, sz, mn;
+    int comps;
+    DSU(int n) : par(n + 1), sz(n + 1, 1), mn(n + 1, INT_MAX), comps(n) {
+        iota(par.begin(), par.end(), 0);
     }
-
-    int find(int x) {
-        if (parent[x] == x) return x;
-        return parent[x] = find(parent[x]);
+    int find(int u) {
+        return par[u] == u ? u : par[u] = find(par[u]);
     }
-
-    void unite(int a, int b) {
-        a = find(a);
-        b = find(b);
-        if (a == b) return;
-        if (sz[a] < sz[b]) swap(a, b);
-        parent[b] = a;
-        sz[a] += sz[b];
+    bool merge(int u, int v, int w = INT_MAX) {
+        u = find(u), v = find(v);
+        if (u == v) {
+            mn[u] = min(mn[u], w);       // edge closes a cycle
+            return false;
+        }
+        if (sz[u] < sz[v]) swap(u, v);
+        par[v] = u;
+        sz[u] += sz[v];
+        mn[u] = min({mn[u], mn[v], w});
+        comps--;
+        return true;
     }
-
-    int size(int x) {
-        return sz[find(x)];
-    }
+    bool same(int u, int v) { return find(u) == find(v); }
+    int size(int u) { return sz[find(u)]; }
+    int getMin(int u) { return mn[find(u)]; }
 };
 
+// ==================================================================================
+// ===== 2. MST (Kruskal) Blackbox =====
+// needs: DSU
+// kruskal(n, edges) : total MST weight, -1 if the graph is not connected
+// O(m log m)
+// negative weights: -1 can be a real answer, check d.comps > 1 instead.
+// maximum spanning tree: sort with a.w > b.w.
 struct Edge {
     int u, v, w;
 };
 
-struct Query {
-    int k, v, idx;
-};
-
-int main() {
-
-    freopen("mootube.in", "r", stdin);
-    freopen("mootube.out", "w", stdout);
-
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
-    int n, q;
-    cin >> n >> q;
-
-    vector<Edge> edges(n - 1);
-    for (auto &e : edges)
-        cin >> e.u >> e.v >> e.w;
-
-    vector<Query> queries(q);
-    for (int i = 0; i < q; i++) {
-        cin >> queries[i].k >> queries[i].v;
-        queries[i].idx = i;
-    }
-
+long long kruskal(int n, vector<Edge> edges) {
     sort(edges.begin(), edges.end(),
-         [](const Edge &a, const Edge &b) {
-             return a.w > b.w;
-         });
-
-    sort(queries.begin(), queries.end(),
-         [](const Query &a, const Query &b) {
-             return a.k > b.k;
-         });
-
-    DSU dsu(n);
-
-    vector<int> ans(q);
-
-    int j = 0;
-
-    for (auto &qu : queries) {
-        while (j < n - 1 && edges[j].w >= qu.k) {
-            dsu.unite(edges[j].u, edges[j].v);
-            j++;
-        }
-
-        ans[qu.idx] = dsu.size(qu.v) - 1;
-    }
-
-    for (int x : ans)
-        cout << x << "\n";
-
-    return 0;
+         [](const Edge &a, const Edge &b) { return a.w < b.w; });
+    DSU d(n);
+    long long cost = 0;
+    for (auto &[u, v, w] : edges)
+        if (d.merge(u, v)) cost += w;
+    return d.comps == 1 ? cost : -1;
 }
 
-=================================================================
+// ==================================================================================
+// ===== 3. Offline DSU (queries sorted by threshold) =====
+// needs: DSU, Edge
+// query {k, v} : how many OTHER nodes can v reach using only edges with w >= k
+// O((m + q) log(m + q))
+// IDEA: sort edges and queries by k (big -> small), add every edge with w >= k,
+//       then answer. Edges are never removed.
+// لو الشرط w <= k : رتب الاتنين من الصغير للكبير واقلب المقارنات.
+vector<int> offlineQueries(int n, vector<Edge> edges,
+                           const vector<pair<int, int>> &queries) {  // {k, v}
+    int q = queries.size(), m = edges.size();
+    sort(edges.begin(), edges.end(),
+         [](const Edge &a, const Edge &b) { return a.w > b.w; });
+    vector<int> order(q), ans(q);
+    iota(order.begin(), order.end(), 0);
+    sort(order.begin(), order.end(),
+         [&](int a, int b) { return queries[a].first > queries[b].first; });
+
+    DSU d(n);
+    int j = 0;
+    for (int i : order) {
+        auto [k, v] = queries[i];
+        while (j < m && edges[j].w >= k)
+            d.merge(edges[j].u, edges[j].v), j++;
+        ans[i] = d.size(v) - 1;          // TODO: answer of the query
+    }
+    return ans;
+}
+
+// ===== Example (USACO MooTube) =====
+// Input:  n q
+//         n-1 lines: u v w
+//         q lines:   k v
+// Output: answer for each query
+// on USACO add: freopen("mootube.in", "r", stdin); freopen("mootube.out", "w", stdout);
+int main() {
+    ios::sync_with_stdio(0); cin.tie(0);
+    int n, q;
+    cin >> n >> q;
+    vector<Edge> edges(n - 1);
+    for (auto &[u, v, w] : edges) cin >> u >> v >> w;
+    vector<pair<int, int>> queries(q);
+    for (auto &[k, v] : queries) cin >> k >> v;
+    for (int x : offlineQueries(n, edges, queries)) cout << x << '\n';
+}

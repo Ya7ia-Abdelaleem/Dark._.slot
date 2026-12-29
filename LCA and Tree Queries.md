@@ -1,6 +1,24 @@
+# LCA and Tree Queries
 
-LCA
+Binary lifting و Euler tour، واستخداماتهم على الـ trees.
 
+**المحتويات**
+
+1. LCA by Binary Lifting (path query)
+2. LCA by Euler Tour + Sparse Table
+3. Path Min and Max
+4. Count Paths Through Each Node (recursive DFS)
+5. Count Paths Through Each Node (no recursion)
+
+---
+
+## LCA by Binary Lifting (path query)
+
+**استخدمه امتى:** LCA، أو distance، أو `max / min` على path في tree ثابتة.
+
+**Time:** build `O(n log n)`، وكل query `O(log n)`.
+
+```cpp
 #include <bits/stdc++.h>
 using namespace std;
 
@@ -109,10 +127,21 @@ int main() {
          << dist(u, v) << ' ' << distEdges(u, v) << '\n';
   }
 }
+```
 
+---
 
-==================================================================================
-LCA (Euler tour)
+## LCA by Euler Tour + Sparse Table
+
+**استخدمه امتى:** عدد الـ queries كبير جدًا ومحتاج LCA في `O(1)`. الـ nodes هنا 0-indexed.
+
+**الفكرة:** سجل الـ Euler tour، والـ LCA هي أقل node في الـ depth بين أول ظهور لـ `u` و `v`.
+
+املا `adj` الأول، وبعدين `precompute_lca(root)`.
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
 
 vector<vector<int>> adj;
 vector<int> in, lvl;
@@ -150,9 +179,22 @@ void precompute_lca(int root = 0) {
   }
 }
 
-=================================================================================================
-pair queries in LCA
+// LCA في O(1) بعد precompute_lca(root)
+int lca(int u, int v) {
+  int l = in[u], r = in[v];
+  if (l > r) swap(l, r);
+  int k = __lg(r - l + 1);
+  return mrg(euler[k][l], euler[k][r - (1 << k) + 1]);
+}
+```
 
+---
+
+## Path Min and Max
+
+**استخدمه امتى:** كل query عايزة أصغر وأكبر وزن على الـ path مع بعض.
+
+```cpp
 #include <bits/stdc++.h>
 using namespace std;
 #define endl "\n"
@@ -160,15 +202,12 @@ using namespace std;
 // Nodes 1-indexed, node 0 = sentinel.
 // build(n, root) : O(n log n)
 // LCA(u,v)       : O(log n)
-// query(u,v)     : merge of edge values on path u..v
-// dist(u,v)      : weighted distance (sum of weights)
-// distEdges(u,v) : number of edges on path
-// عشان تغير نوع الـ query غيّر T و ID و mrgmx بس.
+// query(u,v)     : {max, min} of edge weights on path u..v
+// kth(u,k)       : k-th ancestor
 
 const int N = 100005, LG = 17;   // LG >= log2(N) + 1
 typedef int T;                   // نوع القيمة
 
-const T ID = 0;                              // max: -INF, sum: 0, min: INF
 T mrgmx(T a, T b) { return max(a, b);}        
 T mrgmn(T a, T b){ return min (a, b);}
 
@@ -178,7 +217,7 @@ T dpmx[LG][N], dpmn[LG][N];
 
 void build(int n, int root = 1) {
   LOG = __lg(n) + 1;
-  for (int i = 0; i < LOG; i++) up[i][0] = 0, dpmn[i][0] = INT_MAX, dpmx[i][0] = ID; 
+  for (int i = 0; i < LOG; i++) up[i][0] = 0, dpmn[i][0] = INT_MAX, dpmx[i][0] = INT_MIN; 
   vector<int> q = {root};
   up[0][root] = 0; dpmx[0][root] = INT_MIN; lvl[root] = 0;dpmn[0][root] = INT_MAX; 
   for (int h = 0; h < (int)q.size(); h++) {
@@ -232,10 +271,11 @@ int kth(int u, int k) {
 }
 
 // ===== Example =====
-// Input:  n q
+// Input:  n
 //         n-1 lines: u v w
+//         q
 //         q lines:   u v
-// Output: for each query: LCA, path-max, weighted dist, edges dist
+// Output: for each query: path-min path-max
 int main() {
   ios::sync_with_stdio(0); cin.tie(0);
     int n; cin >> n;
@@ -254,25 +294,19 @@ int main() {
       cout << r.second << ' ' << r.first << endl;
     }
 }
+```
 
-==================================================================================
-Path Queries (CSES): count paths through each node
-(difference on tree + LCA by binary lifting)
+---
 
-IDEA (like partial sum, but on a tree):
-  1. root = 1 (any node works, the answer does not depend on it)
-  2. for every path (a, b): l = LCA(a, b)
-  3. cnt[a]++, cnt[b]++, cnt[l]--, cnt[parent(l)]--   (skip the last one at the root)
-  4. go from the leaves up: each node adds its value into its parent,
-     only AFTER all its children are done
-  5. cnt[v] = number of paths through v
-Time O((n + m) log n), memory O(n log n).
-Euler tour (tin/tout) is NOT needed here, it is for subtree queries.
+## Count Paths Through Each Node (recursive DFS)
 
----------- Version 1: DFS with recursion ----------
-Short. On a chain of 200000 nodes the recursion is 200000 deep and can
-stack overflow on some judges.
+**المسألة:** CSES Path Queries style.
 
+**الفكرة (difference on tree):** لكل path `(a, b)`: زود `a` و `b`، وقلل `lca` وأبو الـ `lca`، وبعدين اجمع من الـ leaves لفوق. `O((n + m) log n)`.
+
+**خلي بالك:** على chain طويلة الـ recursion ممكن يعمل stack overflow.
+
+```cpp
 #include <bits/stdc++.h>
 using namespace std;
 
@@ -341,15 +375,15 @@ int main(){
     for(int v = 1; v <= n; ++v) printf("%d ", cnt[v]);
     printf("\n");
 }
+```
 
-==================================================================================
----------- Version 2: no recursion (safe on any judge) ----------
-Same idea. Walk the tree with a manual stack from the root and write down
-the order in which nodes are entered (a node is always entered after its
-parent). Going over that order from the LAST node to the FIRST means every
-node is processed after all its children, same as dfs2 but without the
-call stack. Rule: parent first going down, child first going up.
+---
 
+## Count Paths Through Each Node (no recursion)
+
+نفس الفكرة بـ manual stack، آمنة على أي judge.
+
+```cpp
 #include <bits/stdc++.h>
 using namespace std;
 
@@ -421,3 +455,4 @@ int main(){
     for(int v = 1; v <= n; ++v) printf("%d ", cnt[v]);
     printf("\n");
 }
+```

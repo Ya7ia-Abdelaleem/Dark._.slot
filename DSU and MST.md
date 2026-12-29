@@ -1,5 +1,20 @@
-DSU & MST & Offline DSU
+# DSU, MST, Offline DSU
 
+الأجزاء التلاتة دول program واحد: انسخهم ورا بعض بالترتيب. الشرح التفصيلي والأمثلة في الـ comments.
+
+**المحتويات**
+
+1. DSU (Disjoint Set Union)
+2. MST (Kruskal)
+3. Offline DSU
+
+---
+
+## DSU (Disjoint Set Union)
+
+**استخدمه امتى:** بتوصل عناصر ببعض وبتسأل هل اتنين في نفس المجموعة. تقريبًا `O(1)` للعملية.
+
+```cpp
 #include <bits/stdc++.h>
 using namespace std;
 
@@ -68,7 +83,15 @@ struct DSU {
     int size(int u) { return sz[find(u)]; }
     int getMin(int u) { return mn[find(u)]; }
 };
+```
 
+---
+
+## MST (Kruskal)
+
+**استخدمه امتى:** توصل كل الـ nodes بأقل تكلفة. `O(m log m)`. محتاج `DSU` اللي فوق.
+
+```cpp
 /* =====================================================================
    2. MST  (Minimum Spanning Tree) - Kruskal
    =====================================================================
@@ -115,7 +138,15 @@ long long kruskal(int n, vector<Edge> edges) {
 
     return d.comps == 1 ? cost : -1;            // لازم الكل يبقى مجموعة واحدة
 }
+```
 
+---
+
+## Offline DSU
+
+**استخدمه امتى:** الـ queries كلها معروفة من الأول وكل واحدة بشرط على وزن الـ edge. `O((m + q) log(m + q))`. محتاج `DSU` و `Edge` اللي فوق.
+
+```cpp
 /* =====================================================================
    3. Offline DSU
    =====================================================================
@@ -210,3 +241,4 @@ int main() {
     for (auto &[k, v] : queries) cin >> k >> v;
     for (int x : offlineQueries(n, edges, queries)) cout << x << '\n';
 }
+```

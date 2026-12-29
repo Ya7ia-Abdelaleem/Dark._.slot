@@ -1,5 +1,20 @@
-Bitmask DP (Recursive + Iterative)
+# Bitmask DP
 
+الأجزاء التلاتة program واحد: انسخهم ورا بعض بالترتيب.
+
+**المحتويات**
+
+1. State and Operations
+2. Recursive (top-down)
+3. Iterative (bottom-up)
+
+---
+
+## State and Operations
+
+**استخدمه امتى:** `n` صغيرة (لحد حوالي 22) والنتيجة بتعتمد على مين اتعمل قبل كده. `O(2^n * n)`.
+
+```cpp
 #include <bits/stdc++.h>
 using namespace std;
 
@@ -40,7 +55,15 @@ vector<int> buildPre(int n, const vector<vector<int>>& edges) {
     for (auto &e : edges) pre[e[1]] |= (1 << e[0]);     // e[0] لازم قبل e[1]
     return pre;
 }
+```
 
+---
+
+## Recursive (top-down)
+
+`dp(mask)` = أحسن ربح من هنا لحد الآخر.
+
+```cpp
 /* =====================================================================
    1. Recursive (top-down)
    =====================================================================
@@ -67,7 +90,15 @@ int maxProfitRecursive(int n, const vector<vector<int>>& edges, const vector<int
     };
     return dp(0);
 }
+```
 
+---
+
+## Iterative (bottom-up)
+
+`dp[mask]` = أحسن ربح للـ nodes اللي في `mask` بس. الـ `main` بتجرب المثالين: الناتج `8 8` و `25 25`.
+
+```cpp
 /* =====================================================================
    2. Iterative (bottom-up)
    =====================================================================
@@ -101,3 +132,4 @@ int main() {
     cout << maxProfitRecursive(3, {{0, 1}, {0, 2}}, {1, 6, 3}) << ' '
          << maxProfitIterative(3, {{0, 1}, {0, 2}}, {1, 6, 3}) << '\n';
 }
+```

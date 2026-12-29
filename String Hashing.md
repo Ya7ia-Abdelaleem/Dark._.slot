@@ -1,8 +1,26 @@
-*standard code for string hashing*
+# String and Polynomial Hashing
 
+**الفكرة:** حول الـ string لرقم: `h = h * BASE + ch (mod M)`. لو الـ hash مختلف يبقى الـ strings مختلفة أكيد، ولو متساوي يبقى غالبًا متساوية.
+
+**خلي بالك:** `BASE` لازم تبقى أكبر من عدد قيم الحروف (عشان كده `131`).
+
+**المحتويات**
+
+1. Single Hash
+2. Double Hash
+3. Rabin-Karp (count pattern occurrences)
+4. Full Template (substring hash, random mod)
+
+---
+
+## Single Hash
+
+**استخدمه امتى:** مقارنة strings بتضيف وتشيل من آخرها. أبسط نسخة، بس سهل تتعمل لها hack.
+
+```cpp
 #include <bits/stdc++.h>
 using namespace std;
-const int BASE = 26, mod = 1e9 + 7; 
+const int BASE = 131, mod = 1e9 + 7; 
 
 int add(int a, int b){
     return ((a + b) % mod + mod) % mod;
@@ -49,13 +67,19 @@ int main() {
     if(h1.h == h2.h)cout << "YES"; 
     else cout << "NO";  
 }
-==================================================================================
-*Double Hashing*
+```
 
+---
+
+## Double Hash
+
+**استخدمه امتى:** عايز احتمال collision أقل بكتير: mod مختلفين.
+
+```cpp
 #include <bits/stdc++.h>
 using namespace std;
 #define int long long
-const int BASE = 26; 
+const int BASE = 131; 
 
 int add(int a, int b, int mod){
     return ((a + b) % mod + mod) % mod;
@@ -105,11 +129,17 @@ signed main() {
     if(make_pair(h1.hf, h1.hs) == make_pair(h2.hf, h2.hs))cout << "YES"; 
     else cout << "NO";  
 }
+```
 
-====================================================================================
+---
 
-* Rubin Karb * --> pattern inside the original string 
+## Rabin-Karp (count pattern occurrences)
 
+**استخدمه امتى:** تعد ظهور `pat` جوه `org`. `O(n + m)`.
+
+**الفكرة:** sliding window طولها `m`: `push_back` للحرف الجديد و `pop_front` للقديم.
+
+```cpp
 #include <bits/stdc++.h>
 using namespace std;
 #define int long long
@@ -162,12 +192,24 @@ signed main() {
     }
     cout << ans << "\n";
 }
+```
 
-=====================================================================================
-Full template
+---
 
-using namespace std;
+## Full Template (substring hash, random mod)
+
+**استخدمه امتى:** عايز hash لأي substring `[l, r]` في `O(1)`، أو تتأكد إنه palindrome.
+
+- `init_hash()` مرة واحدة في الأول.
+- `getPrefix(l, r)`: الـ hash بالترتيب العادي.
+- `getSuffix(l, r)`: الـ hash بالمعكوس. لو الاتنين متساويين يبقى palindrome.
+
+الـ `BASE` والـ `mod` بيتختاروا random.
+
+```cpp
 #include <bits/stdc++.h>
+using namespace std;
+
 const int N = 3e5 + 5;
 #define fr first
 #define sc second
@@ -271,5 +313,4 @@ int main() {
   cout << (h.getPrefix(0, 2) == h.getPrefix(4, 6) ? "equal" : "different") << endl;
   return 0;
 }
-
-==================================================================================================
+```

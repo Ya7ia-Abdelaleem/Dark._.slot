@@ -115,3 +115,74 @@ struct HeavyLight {
 ```
 
 **Complexity:** البناء `O(E log E)`، الـ add / remove `O(log E)`، والـ setOn / query `O(√E)`.
+
+---
+
+# التكنيك التاني: قيم مجموعها ≤ n
+
+**استخدمه امتى:** الشرط رابط قيمة الرقم بعدد ظهوره. زي: "كام رقم `x` بيظهر `x` مرة بالظبط في الرينج `[l, r]`؟" (Codeforces 220B, Little Elephant and Array).
+
+## الفكرة
+
+الرقم `x` مستحيل يبقى إجابة في أي رينج إلا لو ظهر في المصفوفة **كلها** `x` مرة على الأقل. دول بس الـ **candidates**.
+
+## ليه عددهم قليل؟
+
+رتب الـ candidates: `x1 < x2 < ... < xk`. دول أعداد موجبة مختلفة، يبقى `xi >= i`. وكل `xi` واخد `xi` مكان على الأقل في المصفوفة:
+
+```text
+1 + 2 + ... + k  <=  x1 + x2 + ... + xk  <=  n
+k(k+1)/2 <= n
+k <= sqrt(2n)          // n = 1e5  ->  k <= 446
+```
+
+يعني بدل قيم لحد `1e9`، عندك أقل من 450 رقم بس.
+
+## الحل
+
+1. عد الظهور، وأي `x` عداده وصل `x` ضيفه للـ candidates.
+2. `sort`، والـ id هو مكان الرقم (`lower_bound`).
+3. `pref[i][j]` = عدد ظهور الـ candidate رقم `j` في أول `i` عنصر.
+4. كل query: لف على الـ candidates، ولو `pref[r][j] - pref[l-1][j] == cand[j]` زود الإجابة.
+
+**الوقت:** `O((n + m) * sqrt(2n))`  |  **الميموري:** `O(n * sqrt(2n))`
+
+**خلي بالك:**
+
+- `lower_bound` بترجع مكان حتى لو الرقم مش candidate، فلازم تتأكد `cand[k] == a[i]`.
+- `pref` لازم `int` مش `long long`، كده حوالي 180MB بدل 360MB.
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n, m;
+    cin >> n >> m;
+    vector<int> a(n), cand;
+    map<int, int> frq;
+    for (int &x : a) {
+        cin >> x;
+        if (++frq[x] == x) cand.push_back(x);
+    }
+    sort(cand.begin(), cand.end());
+    int K = cand.size();
+
+    vector<vector<int>> pref(n + 1, vector<int>(K, 0));
+    for (int i = 0; i < n; i++) {
+        pref[i + 1] = pref[i];
+        int k = lower_bound(cand.begin(), cand.end(), a[i]) - cand.begin();
+        if (k < K && cand[k] == a[i]) pref[i + 1][k]++;
+    }
+
+    while (m--) {
+        int l, r, ans = 0;
+        cin >> l >> r;
+        for (int j = 0; j < K; j++)
+            if (pref[r][j] - pref[l - 1][j] == cand[j]) ans++;
+        cout << ans << '\n';
+    }
+}
+```

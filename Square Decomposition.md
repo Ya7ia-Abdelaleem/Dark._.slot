@@ -186,3 +186,126 @@ int main() {
     }
 }
 ```
+
+---
+
+# التكنيك التالت: Mo's Algorithm
+
+**استخدمه امتى:** queries على رينج `[l, r]`، كلها معروفة من الأول (offline)، ومفيش updates، وتقدر تضيف أو تشيل عنصر من الرينج بسرعة.
+
+## الفكرة
+
+بدل ما تحسب كل query من الصفر، سيب مؤشرين `l` و `r` على الرينج الحالي، وحركهم خطوة خطوة للـ query اللي بعدها. والمهم ترتب الـ queries بحيث المؤشرين يتحركوا أقل حاجة.
+
+## الترتيب (السورت)
+
+`sort` مبتعرفش تقارن struct لوحدها، فبنكتب `operator<` وهي بتناديه كل ما تحب تعرف مين قبل مين.
+
+1. **الأولوية الأولى: بلوك الـ `l`**، يعني `l / SQ`. البلوك الأصغر ييجي الأول.
+2. **الأولوية التانية: الـ `r`**، وبتتقارن بس لو الاتنين في نفس البلوك.
+
+| رقم البلوك `l / SQ` | ترتيب الـ `r` |
+|---|---|
+| زوجي (0, 2, 4, ...) | من الكبير للصغير |
+| فردي (1, 3, 5, ...) | من الصغير للكبير |
+
+## الزجزاج
+
+لو الـ `r` دايماً من الصغير للكبير، كل بلوك جديد هيرجّع `r` من آخر المصفوفة لأولها على الفاضي. بالزجزاج، `r` بينزل في بلوك ويطلع في اللي بعده، فبيكمل من مكانه.
+
+## المؤشرين بيبدأوا وبيمشوا ازاي
+
+البداية `l = 0` و `r = -1`، يعني رينج فاضي.
+
+| الشرط | المعنى | العملية |
+|---|---|---|
+| `l > lq` | وسّع من الشمال | `add(--l)`: حرك الأول وبعدين ضيف |
+| `r < rq` | وسّع من اليمين | `add(++r)`: حرك الأول وبعدين ضيف |
+| `l < lq` | ضيّق من الشمال | `del(l++)`: شيل وبعدين حرك |
+| `r > rq` | ضيّق من اليمين | `del(r--)`: شيل وبعدين حرك |
+
+بنوسّع الأول وبعدين نضيّق، عشان الرينج ميبقاش مقلوب في النص.
+
+## الإجابة بتتحدث ازاي
+
+`sum` هو عدد الأرقام اللي `frq[x] == x` دلوقتي. في `add` و `del`:
+
+1. لو الرقم كان محسوب، اطرحه.
+2. غير عداده.
+3. لو بقى محسوب، ضيفه.
+
+كده كل خطوة `O(1)` في المتوسط. والإجابة بتتحط في `ans[id]` عشان تطبع بترتيب الـ input.
+
+## الكود
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+#define db long double
+#define int long long
+const int SQ = 450;
+int sum (int n) {
+    return ((n + 1) * n ) / 2;
+}
+
+struct query{
+    int l, r, id;
+    bool operator<(query &other) {
+        if(l / SQ != other.l / SQ) return l / SQ < other.l / SQ;
+        return (l / SQ & 1 ? r < other.r : r > other.r);
+    }
+};
+void burn() {
+    int n, q; cin >> n >> q;
+    vector<int> v(n);
+    for(auto &i : v)cin >> i;
+    vector<query> vq(q);
+    for(int i = 0; i < q; ++i) {
+        cin >> vq[i].l >> vq[i].r;
+        vq[i].id = i;
+        vq[i].l--; vq[i].r--;
+    }
+    int sum{};
+    unordered_map<int, int> frq; 
+    auto add = [&](int x)->void {
+        sum -= (frq[v[x]] == v[x]);
+        frq[v[x]]++;
+        sum += (frq[v[x]] == v[x]);
+    };
+    auto del = [&](int x)-> void {
+       sum -= (frq[v[x]] == v[x]);
+        frq[v[x]]--;
+        sum += (frq[v[x]] == v[x]);
+    };
+    auto query = [&]() -> int {
+       return sum;
+    };
+    sort(vq.begin(), vq.end());
+    vector<int> ans(q);
+    int l{}, r = -1;
+    for(auto &[lq, rq, id] : vq) {
+        while(l > lq)add(--l);
+        while(r < rq)add(++r);
+        while(l < lq)del(l++);
+        while(r > rq)del(r--);
+        ans[id] = query();
+    }
+    for(auto &i : ans)cout << i << endl;
+}
+
+signed main() {
+    int t = 1; //cin >> t;
+    while(t--) {
+        burn();
+        // cout << endl;
+    }
+}
+```
+
+**الوقت:** `O((n + q) * sqrt(n))` حركة  |  **الميموري:** `O(n + q)`
+
+**تحسينات لو محتاج:**
+
+- `operator<` الأحسن تبقى `const`: `bool operator<(const query &other) const`.
+- `unordered_map` بطيئة وممكن تتعمل لها hack. استخدم array حجمها `n + 1` وتجاهل أي قيمة أكبر من `n`.
+

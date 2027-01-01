@@ -11,4 +11,4 @@ Competitive programming reference.
 | [String Hashing](String%20Hashing.md) | Single, double, Rabin-Karp, substring hash |
 | [Bitap String Matching](Bitap%20String%20Matching.md) | Matching بحروف مرنة |
 | [Techniques](Techniques.md) | Interactive sort, parentheses, reset node, coordinate compression |
-| [Square Decomposition](Square%20Decomposition.md) | Heavy / Light nodes على الـ graph، قيم مجموعها ≤ n |
+| [Square Decomposition](Square%20Decomposition.md) | Heavy / Light nodes على الـ graph، قيم مجموعها ≤ n، Mo's algorithm |

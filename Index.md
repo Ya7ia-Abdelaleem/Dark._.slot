@@ -10,5 +10,5 @@ Competitive programming reference.
 | [LCA and Tree Queries](LCA%20and%20Tree%20Queries.md) | Binary lifting, Euler tour, path queries |
 | [String Hashing](String%20Hashing.md) | Single, double, Rabin-Karp, substring hash |
 | [Bitap String Matching](Bitap%20String%20Matching.md) | Matching بحروف مرنة |
-| [Techniques](Techniques.md) | Interactive sort, parentheses, reset node |
+| [Techniques](Techniques.md) | Interactive sort, parentheses, reset node, coordinate compression |
 | [Square Decomposition](Square%20Decomposition.md) | Heavy / Light nodes على الـ graph |

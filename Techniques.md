@@ -7,6 +7,7 @@
 1. Interactive Quick Sort (Nuts and Bolts)
 2. Regular Parentheses Check
 3. Reset a Node to Its Default Values
+4. Coordinate Compression
 
 ---
 
@@ -118,4 +119,31 @@ struct Node {
 
     Node() = default;
 };
+```
+
+---
+
+## Coordinate Compression
+
+**استخدمه امتى:** القيم كبيرة (لحد `10^9`) وعايز تستخدمها كـ index في array.
+
+**الفكرة:** `sort` و `unique`، والـ id هو مكان القيمة (بـ `lower_bound`). البناء `O(n log n)` وكل `id` بـ `O(log n)`.
+
+`id(x)` لازم تتنادى على قيمة موجودة في `v`. الـ ids من `0` لـ `v.size() - 1`.
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+vector<int> v;
+
+void build(vector<int> a) {
+    v = a;
+    sort(v.begin(), v.end());
+    v.erase(unique(v.begin(), v.end()), v.end());
+}
+
+int id(int x) {
+    return lower_bound(v.begin(), v.end(), x) - v.begin();
+}
 ```
